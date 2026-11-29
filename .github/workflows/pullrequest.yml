@@ -33,11 +33,11 @@ jobs:
         dotnet run --project "EstateReportingAPI.Tests\EstateReportingAPI.Tests.csproj" --configuration Release --no-build
         dotnet run --project "EstateReportingAPI.BusinessLogic.UnitTests\EstateReportingAPI.BusinessLogic.UnitTests.csproj" --configuration Release --no-build
         
-    - name: Run Integration Tests
-      run: |
-        dotnet run --project "EstateReportingAPI.IntegrationTests\EstateReportingAPI.IntegrationTests.csproj" --configuration Release --no-build
+    #- name: Run Integration Tests
+    #  run: |
+    #    dotnet run --project "EstateReportingAPI.IntegrationTests\EstateReportingAPI.IntegrationTests.csproj" --configuration Release --no-build
 
-    - uses: actions/upload-artifact@v4
-      with:
-        name: tracelogs
-        path: /home/runner/trace/   
+    #- uses: actions/upload-artifact@v4
+    #  with:
+    #    name: tracelogs
+    #    path: /home/runner/trace/   

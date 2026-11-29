@@ -60,11 +60,10 @@ public partial class Program
         builder.Services.AddUnionResults();
         builder.Logging.AddConsole();
         builder.Logging.AddNLog();
-        builder.WebHost.UseKestrel();
-        if (!builder.Environment.IsEnvironment("IntegrationTest"))
-        {
-            builder.WebHost.ConfigureTransactionProcessingHttps();
-        }
+        builder.WebHost.ConfigureTransactionProcessingHttps();
+        builder.WebHost.ConfigureKestrel(options => {
+            options.ListenAnyIP(5011, listenOptions => listenOptions.UseHttps());
+        });
 
         string basePath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
         builder.Configuration.SetBasePath(basePath)
