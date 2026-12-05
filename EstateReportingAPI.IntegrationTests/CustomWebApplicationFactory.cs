@@ -7,6 +7,9 @@ using EstateReportingAPI;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using TransactionProcessor.Database.Contexts;
+using System.IO;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 
 namespace EstateReportingAPI.IntegrationTests;
 
@@ -26,6 +29,29 @@ using Microsoft.AspNetCore.TestHost;
 public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TEntryPoint> where TEntryPoint : class
 {
     private string DatabaseConnectionString;
+    private static readonly string testCertificateDirectory;
+    private static readonly string testCertificatePath;
+    private static readonly string testCertificatePassword;
+
+    static CustomWebApplicationFactory()
+    {
+        testCertificateDirectory = Path.Combine(Path.GetTempPath(), $"estate-reporting-api-tests-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(testCertificateDirectory);
+        testCertificatePath = Path.Combine(testCertificateDirectory, "test-certificate.pfx");
+        testCertificatePassword = Guid.NewGuid().ToString("N");
+        CreateTestCertificate(testCertificatePath, testCertificatePassword);
+
+        // The certificate defaults extension reads host configuration before the factory's app configuration callback runs.
+        Environment.SetEnvironmentVariable("ServiceOptions__KestrelOptions__Path", testCertificatePath);
+        Environment.SetEnvironmentVariable("ServiceOptions__KestrelOptions__Password", testCertificatePassword);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            if (Directory.Exists(testCertificateDirectory))
+            {
+                Directory.Delete(testCertificateDirectory, recursive: true);
+            }
+        };
+    }
 
     public CustomWebApplicationFactory(string databaseConnectionString)
     {
@@ -89,6 +115,23 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
 
         });
 
+    }
+
+    private static void CreateTestCertificate(string path, string password)
+    {
+        using RSA key = RSA.Create(2048);
+        CertificateRequest request = new("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, false));
+        request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
+
+        using X509Certificate2 certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(1));
+        File.WriteAllBytes(path, certificate.Export(X509ContentType.Pfx, password));
+
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
     }
 
 }
