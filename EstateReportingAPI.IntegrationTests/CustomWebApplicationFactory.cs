@@ -29,19 +29,33 @@ using Microsoft.AspNetCore.TestHost;
 public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TEntryPoint> where TEntryPoint : class
 {
     private string DatabaseConnectionString;
-    private readonly string testCertificateDirectory;
-    private readonly string testCertificatePath;
-    private readonly string testCertificatePassword;
+    private static readonly string testCertificateDirectory;
+    private static readonly string testCertificatePath;
+    private static readonly string testCertificatePassword;
+
+    static CustomWebApplicationFactory()
+    {
+        testCertificateDirectory = Path.Combine(Path.GetTempPath(), $"estate-reporting-api-tests-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(testCertificateDirectory);
+        testCertificatePath = Path.Combine(testCertificateDirectory, "test-certificate.pfx");
+        testCertificatePassword = Guid.NewGuid().ToString("N");
+        CreateTestCertificate(testCertificatePath, testCertificatePassword);
+
+        // The certificate defaults extension reads host configuration before the factory's app configuration callback runs.
+        Environment.SetEnvironmentVariable("ServiceOptions__KestrelOptions__Path", testCertificatePath);
+        Environment.SetEnvironmentVariable("ServiceOptions__KestrelOptions__Password", testCertificatePassword);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            if (Directory.Exists(testCertificateDirectory))
+            {
+                Directory.Delete(testCertificateDirectory, recursive: true);
+            }
+        };
+    }
 
     public CustomWebApplicationFactory(string databaseConnectionString)
     {
         DatabaseConnectionString = databaseConnectionString;
-
-        this.testCertificateDirectory = Path.Combine(Path.GetTempPath(), $"estate-reporting-api-tests-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(this.testCertificateDirectory);
-        this.testCertificatePath = Path.Combine(this.testCertificateDirectory, "test-certificate.pfx");
-        this.testCertificatePassword = Guid.NewGuid().ToString("N");
-        CreateTestCertificate(this.testCertificatePath, this.testCertificatePassword);
     }
 
     public string DefaultUserId { get; set; } = "1";
@@ -55,9 +69,7 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["InTestMode"] = "true",
-                ["AppSettings:DisableAuthorisation"] = "true",
-                ["ServiceOptions:KestrelOptions:Path"] = this.testCertificatePath,
-                ["ServiceOptions:KestrelOptions:Password"] = this.testCertificatePassword
+                ["AppSettings:DisableAuthorisation"] = "true"
             });
         });
 
@@ -103,16 +115,6 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
 
         });
 
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-
-        if (disposing && Directory.Exists(this.testCertificateDirectory))
-        {
-            Directory.Delete(this.testCertificateDirectory, recursive: true);
-        }
     }
 
     private static void CreateTestCertificate(string path, string password)
