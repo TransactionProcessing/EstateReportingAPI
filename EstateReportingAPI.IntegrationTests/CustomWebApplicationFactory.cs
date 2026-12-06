@@ -68,7 +68,6 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["InTestMode"] = "true",
                 ["AppSettings:DisableAuthorisation"] = "true"
             });
         });

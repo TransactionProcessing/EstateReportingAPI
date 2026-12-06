@@ -93,20 +93,24 @@ namespace EstateReportingAPI.Bootstrapper{
         }
         
         private void ConfigureAuthentication(IConfiguration configuration, IHostEnvironment environment){
-            bool inTestMode = environment.IsEnvironment("IntegrationTest") || configuration.GetValue("InTestMode", false);
-            if (!inTestMode){
-                this.AddAuthentication(options =>
-                {
+            Boolean disableAuthorisation = configuration.GetValue("AppSettings:DisableAuthorisation", false);
+            if (disableAuthorisation == false) {
+                this.AddAuthentication(options => {
                     options.DefaultScheme = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
                 });
                 this.AddOpenIddict()
-                    .AddValidation(options =>
-                    {
+                    .AddValidation(options => {
                         // Same as your Authority
                         options.SetIssuer(new Uri(configuration["SecurityConfiguration:Authority"]!));
 
                         // Enables discovery and HTTP backchannel support
-                        options.UseSystemNetHttp();
+                        options.UseSystemNetHttp()
+                               .ConfigureHttpClientHandler(handler => {
+                                   if (environment.IsEnvironment("IntegrationTest")) {
+                                       handler.ServerCertificateCustomValidationCallback =
+                                           HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
+                                   }
+                               });
 
                         // Register the ASP.NET Core integration
                         options.UseAspNetCore();
