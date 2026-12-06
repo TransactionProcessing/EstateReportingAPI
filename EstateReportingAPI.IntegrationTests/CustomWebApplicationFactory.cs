@@ -35,6 +35,8 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
 
     static CustomWebApplicationFactory()
     {
+        Environment.SetEnvironmentVariable("AppSettings__DisableAuthorisation", "true");
+
         testCertificateDirectory = Path.Combine(Path.GetTempPath(), $"estate-reporting-api-tests-{Guid.NewGuid():N}");
         Directory.CreateDirectory(testCertificateDirectory);
         testCertificatePath = Path.Combine(testCertificateDirectory, "test-certificate.pfx");
