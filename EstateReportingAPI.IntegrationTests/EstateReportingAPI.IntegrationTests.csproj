@@ -46,6 +46,9 @@
     <None Update="nlog.config">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Sql\ConfigurationServiceSeed.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="StoredProcedures\spBuildHistoricTransactions.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

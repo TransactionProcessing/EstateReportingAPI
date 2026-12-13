@@ -52,7 +52,9 @@ internal sealed class IntegrationTestEnvironment
             TestDockerHelper dockerHelper = new();
             dockerHelper.Logger = logger;
 
-            await dockerHelper.StartContainersForScenarioRun(ScenarioName, DockerServices.SqlServer, CancellationToken.None);
+            DockerServices dockerServices = DockerServices.SqlServer | DockerServices.ConfigurationService;
+
+            await dockerHelper.StartContainersForScenarioRun(ScenarioName, dockerServices, CancellationToken.None);
 
             int sqlPort = dockerHelper.GetSqlPort()
                 ?? throw new InvalidOperationException("SQL Server container did not expose port 1433.");

@@ -69,8 +69,8 @@ public abstract class ControllerTestsBase : IAsyncLifetime
         this.TestId = Guid.NewGuid();
         
         String dbConnString = GetLocalConnectionString($"TransactionProcessorReadModel-{this.TestId}");
-
-        this.factory = new CustomWebApplicationFactory<Program>(dbConnString);
+        String configBaseAddress = $"https://{environment.DockerHelper.ConfigHostContainerName}:{environment.DockerHelper.ConfigHostPort}/";
+        this.factory = new CustomWebApplicationFactory<Program>(dbConnString, configBaseAddress);
         this.factory.DefaultEstateId = this.TestId;
         this.Client = this.factory.CreateClient();
         
@@ -146,30 +146,11 @@ public abstract class ControllerTestsBase : IAsyncLifetime
         return Results.Ok(Deserialize<T>(content));
     }
     
-    //public static IContainer DatabaseServerContainer;
-    //public static INetwork DatabaseServerNetwork;
     public static (String usename, String password) SqlCredentials = ("sa", "thisisalongpassword123!");
 
     public String GetLocalConnectionString(String databaseName) {
         return $"server=127.0.0.1,{this.SqlPort};database={databaseName};user id={SqlCredentials.usename};password={SqlCredentials.password};Encrypt=false";
     }
-
-    //internal async Task StartSqlContainer(){
-    //    DockerHelper dockerHelper = new TestDockerHelper();
-
-    //    NlogLogger logger = new NlogLogger();
-    //    logger.Initialise(LogManager.GetLogger("Specflow"), "Specflow");
-    //    LogManager.AddHiddenAssembly(typeof(NlogLogger).Assembly);
-    //    dockerHelper.Logger = logger;
-    //    dockerHelper.SqlCredentials = SqlCredentials;
-    //    dockerHelper.SqlServerContainerName = "sharedsqlserver";
-    //    dockerHelper.RequiredDockerServices = DockerServices.SqlServer;
-
-    //    DatabaseServerNetwork = await dockerHelper.SetupTestNetwork("sharednetwork", true);
-    //    await Retry.For(async () => {
-    //                  DatabaseServerContainer = await dockerHelper.StartContainersForScenarioRun().SetupSqlServerContainer(DatabaseServerNetwork);
-    //              });
-    //}
 
     public void Dispose()
     {
