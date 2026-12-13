@@ -71,7 +71,8 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["AppSettings:DisableAuthorisation"] = "true"
+                ["AppSettings:DisableAuthorisation"] = "true",
+                ["ConfigurationHost:BaseAddress"] = ConfigBaseAddress
             });
         });
 
