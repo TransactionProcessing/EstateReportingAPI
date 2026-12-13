@@ -59,6 +59,7 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
     public CustomWebApplicationFactory(string databaseConnectionString, String configBaseAddress) {
         DatabaseConnectionString = databaseConnectionString;
         this.ConfigBaseAddress = configBaseAddress;
+        Environment.SetEnvironmentVariable("CONFIG_SERVICE_URL", configBaseAddress);
     }
 
     public string DefaultUserId { get; set; } = "1";
@@ -71,8 +72,7 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["AppSettings:DisableAuthorisation"] = "true",
-                ["ConfigurationHost:BaseAddress"] = ConfigBaseAddress
+                ["AppSettings:DisableAuthorisation"] = "true"
             });
         });
 
