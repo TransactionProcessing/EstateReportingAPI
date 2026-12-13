@@ -16,6 +16,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using TransactionProcessing.ApiDefaults;
 using TransactionProcessing.CertificateDefaults;
+using TransactionProcessing.ConfigurationService;
 using TransactionProcessing.UnionResults.AspNetCore;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
@@ -33,9 +34,9 @@ public partial class Program
         ConfigureLogging();
 
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-        ConfigureHost(builder);
+        IReadOnlySet<IConfigurationProvider> trackedProviders = ConfigureHost(builder);
         WebApplication app = builder.Build();
-        ConfigurePipeline(app);
+        ConfigurePipeline(app,trackedProviders);
         app.Run();
     }
 
@@ -54,31 +55,42 @@ public partial class Program
         });
     }
 
-    private static void ConfigureHost(WebApplicationBuilder builder)
+    private static IReadOnlySet<IConfigurationProvider> ConfigureHost(WebApplicationBuilder builder)
     {
         builder.Host.UseWindowsService();
         builder.Services.AddUnionResults();
         builder.Logging.AddConsole();
         builder.Logging.AddNLog();
-        builder.WebHost.ConfigureTransactionProcessingHttps();
-        builder.WebHost.ConfigureKestrel(options => {
-            options.ListenAnyIP(5011, listenOptions => listenOptions.UseHttps());
-        });
+        
+        bool isIntegrationTest = builder.Environment.IsEnvironment("IntegrationTest");
+        IReadOnlySet<IConfigurationProvider> trackedProviders = builder.Configuration.TrackConfigurationProviders(configuration => {
+            configuration.AddConfigurationService(options => {
+                string? configServiceUrl = Environment.GetEnvironmentVariable("CONFIG_SERVICE_URL");
+                string baseAddress = string.IsNullOrWhiteSpace(configServiceUrl)
+                    ? configuration["ConfigurationHost:BaseAddress"]!
+                    : configServiceUrl;
+                options.BaseAddress = new Uri(baseAddress);
+                options.ServiceId = configuration["ConfigurationHost:ServiceId"]!;
+                options.ApiKey = configuration["ConfigurationHost:ApiKey"]!;
 
-        string basePath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
-        builder.Configuration.SetBasePath(basePath)
-            .AddJsonFile("hosting.json", optional: true)
-            .AddJsonFile($"hosting.{builder.Environment.EnvironmentName}.json", optional: true)
-            .AddJsonFile("/home/txnproc/config/appsettings.json", optional: true)
-            .AddJsonFile($"/home/txnproc/config/appsettings.{builder.Environment.EnvironmentName}.json", optional: true)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true)
-            .AddJsonFile("/home/txnproc/config/appsettings.local.json", optional: true)
-            .AddEnvironmentVariables()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["HealthMonitoring:Service:Version"] = Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0"
+                if (isIntegrationTest) {
+                    options.HttpClient = new HttpClient(new HttpClientHandler {
+                                                                                  ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+                                                                              });
+                }
             });
+
+            configuration.AddInMemoryCollection(new Dictionary<string, string?> {
+                                                                                    ["HealthMonitoring:Service:Version"] =
+                                                                                        Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0"
+                                                                                });
+
+            // Add any other sources you want the endpoint to include here.
+
+        });
+        builder.Configuration.AddEnvironmentVariables();
+
+        builder.WebHost.ConfigureTransactionProcessingHttps();
 
         TransactionProcessing.Shared.General.ConfigurationReader.Initialise(builder.Configuration);
         if (builder.Configuration.GetSection("SentryConfiguration").Exists() && !builder.Environment.IsDevelopment())
@@ -100,9 +112,11 @@ public partial class Program
             services.IncludeRegistry(new MediatorRegistry(builder.Configuration));
             services.IncludeRegistry(new SerialiserRegistry());
         });
+
+        return trackedProviders;
     }
 
-    private static void ConfigurePipeline(WebApplication app)
+    private static void ConfigurePipeline(WebApplication app, IReadOnlySet<IConfigurationProvider> trackedProviders)
     {
         if (app.Environment.IsDevelopment())
         {
@@ -135,6 +149,8 @@ public partial class Program
         app.MapSettlementEndpoints(configuration);
         app.MapFileImportLogEndpoints(configuration);
         app.MapFileProfileConfigurationEndpoints(configuration);
+
+        app.MapConfigurationEndpoint(trackedProviders);
         app.MapHealthChecks("health", new HealthCheckOptions
         {
             Predicate = _ => true,
