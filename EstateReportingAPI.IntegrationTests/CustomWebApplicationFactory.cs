@@ -29,6 +29,7 @@ using Microsoft.AspNetCore.TestHost;
 public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TEntryPoint> where TEntryPoint : class
 {
     private string DatabaseConnectionString;
+    private readonly String ConfigBaseAddress;
     private static readonly string testCertificateDirectory;
     private static readonly string testCertificatePath;
     private static readonly string testCertificatePassword;
@@ -55,9 +56,10 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
         };
     }
 
-    public CustomWebApplicationFactory(string databaseConnectionString)
-    {
+    public CustomWebApplicationFactory(string databaseConnectionString, String configBaseAddress) {
         DatabaseConnectionString = databaseConnectionString;
+        this.ConfigBaseAddress = configBaseAddress;
+        Environment.SetEnvironmentVariable("CONFIG_SERVICE_URL", configBaseAddress);
     }
 
     public string DefaultUserId { get; set; } = "1";
@@ -94,7 +96,8 @@ public class CustomWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TE
 
             var inMemorySettings = new Dictionary<string, string>
             {
-                { "ConnectionStrings:TransactionProcessorReadModel", DatabaseConnectionString }
+                { "ConnectionStrings:TransactionProcessorReadModel", DatabaseConnectionString },
+                { "ConfigurationHost:BaseAddress", ConfigBaseAddress }
             };
 
             IConfiguration configuration = new ConfigurationBuilder()

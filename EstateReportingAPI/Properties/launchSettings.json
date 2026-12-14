@@ -4,26 +4,8 @@
       "commandName": "Project",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "ASPNETCORE_URLS": "https://localhost:5011"
-      },
-      "dotnetRunMessages": true      
-    },
-    "Docker": {
-      "commandName": "Docker",
-      "environmentVariables": {
-        "ASPNETCORE_URLS": "https://+:5011"
-      },
-      "publishAllPorts": true,
-      "useSSL": true
-    }
-  },
-  "$schema": "https://json.schemastore.org/launchsettings.json",
-  "iisSettings": {
-    "windowsAuthentication": false,
-    "anonymousAuthentication": true,
-    "iisExpress": {
-      "applicationUrl": "http://localhost:61790",
-      "sslPort": 44313
+        "ASPNETCORE_URLS": "https://localhost:8011"
+      }      
     }
   }
 }
