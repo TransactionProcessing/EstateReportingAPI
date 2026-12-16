@@ -90,6 +90,7 @@ public partial class Program
         });
         builder.Configuration.AddEnvironmentVariables();
 
+        builder.WebHost.UseKestrelHttpsConfiguration();
         builder.WebHost.ConfigureTransactionProcessingHttps();
 
         TransactionProcessing.Shared.General.ConfigurationReader.Initialise(builder.Configuration);

@@ -8,6 +8,32 @@ For a password-protected PFX, supply `ServiceOptions:KestrelOptions:Path` and `S
 
 Callers must trust the issuing CA root and use the hostname present in the certificate SAN. The SecurityService URL remains on its current transport for this pilot; its HTTPS migration is tracked in [issue #671](https://github.com/TransactionProcessing/EstateReportingAPI/issues/671).
 
+## TLS certificate renewal
+
+Live rotation is controlled by the shared configuration keys
+`ServiceOptions:KestrelOptions:ReloadEnabled` and
+`ServiceOptions:KestrelOptions:ReloadBeforeExpiry`. The expiry window must be a
+positive .NET time span and defaults to one hour in the shared package.
+
+The shared certificate package checks the configured files every five seconds
+once the active certificate enters the expiry window. It accepts a valid
+replacement with a later expiry and retains the active certificate on failed
+loads. New TLS handshakes use the replacement. Existing connections continue
+using their established TLS session. TLS session resumption may retain earlier
+authentication state.
+
+Renew externally and atomically replace the PFX at the mounted path. For PEM,
+switch the directory containing the full chain and matching private key
+atomically. In containers, mount the containing directory so file replacement
+is visible to the service. If the PFX password changes, the configuration provider must
+refresh it in the running process. Environment variables generally require a
+restart to change. Monitor reload warnings and certificate expiry.
+
+Rotation applies to Kestrel's shared HTTPS defaults for HTTP/1.1 and HTTP/2.
+Explicit endpoint certificates keep their own configuration. HTTP/3 does not
+support the callback used for rotation, so use HTTP/1.1 or HTTP/2 for rotating
+listeners.
+
 ## Transaction report limits
 
 The transaction reporting endpoints use bounded queries:
