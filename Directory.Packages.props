@@ -24,7 +24,7 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="TransactionProcessing.ClientProxyBase" Version="2026.12.4" />
-    <PackageVersion Include="TransactionProcessing.UnionResults" Version="2026.12.4" />
+    <PackageVersion Include="TransactionProcessing.UnionResults" Version="2026.12.6" />
     <PackageVersion Include="MediatR" Version="15.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.DynamicLinq" Version="10.7.4" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
