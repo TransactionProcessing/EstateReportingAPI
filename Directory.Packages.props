@@ -24,7 +24,7 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="TransactionProcessing.ClientProxyBase" Version="2026.12.4" />
-    <PackageVersion Include="TransactionProcessing.UnionResults" Version="2026.12.4" />
+    <PackageVersion Include="TransactionProcessing.UnionResults" Version="2026.12.6" />
     <PackageVersion Include="MediatR" Version="15.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.DynamicLinq" Version="10.7.4" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
@@ -35,7 +35,7 @@
     <PackageVersion Include="Lamar" Version="16.0.0" />
     <PackageVersion Include="Lamar.Microsoft.DependencyInjection" Version="16.0.0" />
     <PackageVersion Include="NLog.Extensions.Logging" Version="6.3.0" />
-    <PackageVersion Include="TransactionProcessing.Shared" Version="2026.12.4" />
+    <PackageVersion Include="TransactionProcessing.Shared" Version="2026.12.6" />
     <PackageVersion Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.UI.Client" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.UI.InMemory.Storage" Version="9.0.0" />
@@ -43,8 +43,8 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
     <PackageVersion Include="Sentry.AspNetCore" Version="7.0.1" />
-    <PackageVersion Include="TransactionProcessing.Shared.Logger" Version="2026.12.4" />
-    <PackageVersion Include="TransactionProcessing.Shared.IntegrationTesting" Version="2026.12.4" />
+    <PackageVersion Include="TransactionProcessing.Shared.Logger" Version="2026.12.6" />
+    <PackageVersion Include="TransactionProcessing.Shared.IntegrationTesting" Version="2026.12.6" />
     <PackageVersion Include="TransactionProcessing.CertificateDefaults" Version="2026.12.5" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.0" />
