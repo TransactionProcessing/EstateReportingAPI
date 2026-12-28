@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using EstateReportingAPI;
+using TransactionProcessing.Shared.IntegrationTesting.Docker;
 using TransactionProcessing.Shared.IntegrationTesting.TestContainers;
 using TransactionProcessing.Shared.Serialisation;
 using TransactionProcessing.UnionResults;
@@ -69,7 +70,7 @@ public abstract class ControllerTestsBase : IAsyncLifetime
         this.TestId = Guid.NewGuid();
         
         String dbConnString = GetLocalConnectionString($"TransactionProcessorReadModel-{this.TestId}");
-        String configBaseAddress = $"https://localhost:{environment.DockerHelper.ConfigServicePort}/";
+        String configBaseAddress = $"https://localhost:{environment.DockerHelper.GetHostPort(ContainerType.ConfigurationService)}/";
         this.factory = new CustomWebApplicationFactory<Program>(dbConnString, configBaseAddress);
         this.factory.DefaultEstateId = this.TestId;
         this.Client = this.factory.CreateClient();
@@ -180,21 +181,19 @@ public abstract class ControllerTestsBase : IAsyncLifetime
 
 
 
-public class TestDockerHelper : DockerHelper{
+public class TestDockerHelper : NewDockerHelper{
     public override async Task CreateSubscriptions(CancellationToken cancellationToken){
         // Nothing here
     }
 
-    public new String ConfigServiceContainerNameX => this.ConfigServiceContainerName;
+    //public Int32? GetSqlPort() {
+    //    var sqlContainer = this.Containers.FirstOrDefault(c => c.Item1 == DockerServices.SqlServer);
+    //    if (sqlContainer == default) {
+    //        return null;
+    //    }
 
-    public Int32? GetSqlPort() {
-        var sqlContainer = this.Containers.FirstOrDefault(c => c.Item1 == DockerServices.SqlServer);
-        if (sqlContainer == default) {
-            return null;
-        }
-
-        return sqlContainer.Item2.GetMappedPublicPort(1433);
-    }
+    //    return sqlContainer.Item2.GetMappedPublicPort(1433);
+    //}
 }
 
 
