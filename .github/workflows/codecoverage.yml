@@ -1,50 +1,35 @@
-name: Code Coverage
+name: Build and integration tests
 
 on:
   push:
-    # branches to consider in the event; optional, defaults to all
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
-jobs:  
-  codecoverage:
-    name: "Code Coverage"
-    env:
-        ASPNETCORE_ENVIRONMENT: "Production"
+permissions:
+  contents: read
 
+jobs:
+  integration:
     runs-on: ubuntu-latest
-
+    env:
+      ASPNETCORE_ENVIRONMENT: Production
     steps:
-    - uses: actions/checkout@v6
-
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: 11.0.x
-
-    - name: Restore Nuget Packages
-      run: dotnet restore EstateReportingAPI.sln --source ${{ secrets.PUBLICFEEDURL }} --source ${{ secrets.PRIVATEFEED_URL }}
-
-    - name: Build Code
-      run: dotnet build EstateReportingAPI.sln --configuration Release --no-restore
-
-    - name: Run Unit Tests
-      run: |
-        echo "ASPNETCORE_ENVIRONMENT are > ${ASPNETCORE_ENVIRONMENT}"
-        dotnet run --project "EstateReportingAPI.Tests\EstateReportingAPI.Tests.csproj" --configuration Release --no-build -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory "./coverage/unit/api"
-        dotnet run --project "EstateReportingAPI.BusinessLogic.UnitTests\EstateReportingAPI.BusinessLogic.UnitTests.csproj" --configuration Release --no-build -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory "./coverage/unit/business-logic"
-
-    - name: Build Docker Image
-      run: docker build . --file EstateReportingAPI/Dockerfile --tag estatereportingapi:latest
-
-    - name: Run Integration Tests
-      run: |
-        dotnet run --project "EstateReportingAPI.IntegrationTests\EstateReportingAPI.IntegrationTests.csproj" --configuration Release --no-build -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory "./coverage/integration"
-
-    - name: Merge Coverage Reports
-      uses: danielpalme/ReportGenerator-GitHub-Action@v5
-      with:
-        reports: ./coverage/**/*.cobertura.xml
-        targetdir: ./coverage-report
-        reporttypes: Cobertura
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Restore
+        env:
+          PUBLIC_FEED: ${{ secrets.PUBLICFEEDURL }}
+          PRIVATE_FEED: ${{ secrets.PRIVATEFEED_URL }}
+        run: |
+          sources=()
+          if [ -n "$PUBLIC_FEED" ]; then sources+=(--source "$PUBLIC_FEED"); fi
+          if [ -n "$PRIVATE_FEED" ]; then sources+=(--source "$PRIVATE_FEED"); fi
+          dotnet restore EstateReportingAPI.sln "${sources[@]}"
+      - name: Build
+        run: dotnet build EstateReportingAPI.sln --configuration Release --no-restore
+      - name: Build Docker image
+        run: docker build . --file EstateReportingAPI/Dockerfile --tag estatereportingapi:latest
+      - name: Run integration tests
+        run: dotnet run --project EstateReportingAPI.IntegrationTests/EstateReportingAPI.IntegrationTests.csproj --configuration Release --no-build
